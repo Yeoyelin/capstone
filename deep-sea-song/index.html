@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>심해의 노래 2.6</title>
+<title>심해의 노래 2.7</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,6 +39,15 @@ canvas#c { display: block; transition: transform .45s cubic-bezier(.6,0,.3,1); }
 .hudrow { display: flex; justify-content: space-between; align-items: flex-start; }
 .score { font-family: var(--display); font-size: 44px; line-height: 1; text-shadow: 0 3px 0 rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
 .score small { font-size: 18px; color: var(--ink); }
+/* 2.7: 점수 옆 난이도 표시 (쉬움 초록 · 보통 노랑 · 어려움 빨강) */
+.dbadge { display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; vertical-align: 8px; text-shadow: none; border: 1.5px solid currentColor; background: rgba(0,0,0,.28); }
+.dbadge.easy { color: #7dffa8; } .dbadge.normal { color: #ffe066; } .dbadge.hard { color: #ff7b7b; }
+.dbadge small { font-size: 11px; font-weight: 400; color: var(--ink); margin-left: 4px; }
+.overlay p.rprev { max-width: none; } .rprev { white-space: nowrap; font-size: clamp(11px, 3.4vw, 14px); }
+#rBest { max-width: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#rBest span { display: block; white-space: nowrap; font-size: clamp(11px, 3.3vw, 14px); }
+.rprev { margin: -4px 0 6px; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rprev b { color: var(--foam); } .rprev .nb { color: #ffe066; font-weight: 700; margin-left: 6px; }
 .sub { font-size: 12.5px; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .zone { display: inline-block; margin-top: 8px; font-family: var(--display); font-size: 15px; padding: 2px 10px; border-radius: 999px; background: rgba(232,247,255,.14); }
 .iconbtn { pointer-events: auto; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(232,247,255,.35); background: rgba(5,11,31,.45); color: var(--foam); display: grid; place-items: center; cursor: pointer; position: absolute; top: 10px; right: 12px; }
@@ -240,6 +249,7 @@ canvas#c { display: block; transition: transform .45s cubic-bezier(.6,0,.3,1); }
             <div class="ddarow up"><span>Good 이상</span><b id="ddaUpN">0/25</b><em>→ 레벨 ↑</em><i><u id="ddaUpBar"></u></i></div>
             <div class="ddarow down"><span>Bad·Miss</span><b id="ddaDownN">0/10</b><em>→ 레벨 ↓</em><i><u id="ddaDownBar"></u></i></div>
             <div class="ddawin" id="ddaWin">판정 0/32</div>
+            <div class="ddawin" id="ddaJcal" hidden></div>
           </div>
           <!-- 2.6: 콤보·해류 칩은 난이도 표지 밑 (표지가 위아래로 밀리지 않게) -->
           <div class="combo" id="combo" aria-live="off"></div>
@@ -253,7 +263,7 @@ canvas#c { display: block; transition: transform .45s cubic-bezier(.6,0,.3,1); }
 
     <!-- 처음 화면 -->
     <div class="overlay" id="home">
-      <div class="tag" id="verTag">PROTOTYPE 2.6 · 음악 모드</div>
+      <div class="tag" id="verTag">PROTOTYPE 2.7 · 음악 모드</div>
       <h1>플래피 젤리피쉬<br>심해의 노래</h1>
       <button class="tutbtn" id="tutBtn"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="11" r="2.3" fill="none" stroke="#ffbf73" stroke-width="1.6"/><circle cx="8.5" cy="7.5" r="2.3" fill="none" stroke="#ffbf73" stroke-width="1.6"/><circle cx="13" cy="4" r="2.3" fill="none" stroke="#ffbf73" stroke-width="1.6"/></svg>기믹 안내 보기 <small>12가지</small><span class="new" id="tutNew" hidden>NEW</span></button>
       <p class="tutsub">처음이라면 1분만 보고 시작해요</p>
@@ -321,7 +331,7 @@ canvas#c { display: block; transition: transform .45s cubic-bezier(.6,0,.3,1); }
       <div class="label difflabel">난이도 판정 범위</div>
       <div class="chips" id="physChips"></div>
       <!-- 2.6: 무한 모드에서 난이도별로 다른 점 -->
-      <div class="endlesstbl"><table id="endlessTbl"></table><p class="endlessnote" id="endlessNote"></p></div>
+      <div class="endlesstbl"><table id="endlessTbl"></table><p class="endlessnote" id="endlessNote" hidden></p></div>
       <button class="btn ghost" id="endlessBtn">이 곡으로 무한 모드</button>
       <div class="row2"><button class="btn ghost" id="otherBtn">다른 곡 고르기</button><button class="btn ghost" id="syncBtn">싱크 맞추기</button></div>
       <button class="btn" id="startBtn">시작하기</button>
@@ -353,6 +363,7 @@ canvas#c { display: block; transition: transform .45s cubic-bezier(.6,0,.3,1); }
     <div class="overlay" id="result" hidden>
       <div class="tag" id="resTag">-</div>
       <h2 id="resTitle">-</h2>
+      <p class="rprev" id="rPrev"></p>
       <div class="gradebar" id="rBar">
         <div class="gtrack"><div class="gfill" id="rBarFill"></div><i class="gtick" style="left:50%"></i><i class="gtick" style="left:70%"></i><i class="gtick" style="left:85%"></i><i class="gtick" style="left:93%"></i><i class="gtick" style="left:97%"></i></div>
         <div class="glabels"><span style="left:0%">F</span><span style="left:50%">C</span><span style="left:70%">B</span><span style="left:85%">A</span><span style="left:93%">S</span><span style="left:97%">S+</span></div>
@@ -360,7 +371,7 @@ canvas#c { display: block; transition: transform .45s cubic-bezier(.6,0,.3,1); }
       </div>
       <div class="grade" id="rGradeRow"><b id="rGrade">-</b><em id="rFC" hidden>Full Combo</em></div>
       <div class="result">
-        <div><span>점수</span><strong id="rScore">0</strong></div>
+        <div><span>현재 점수</span><strong id="rScore">0</strong></div>
         <div><span id="rProgLabel">통과 기둥(진행률)</span><strong id="rProg">0</strong></div>
         <div><span>박자 정확도</span><strong id="rAcc">-</strong></div>
       </div>
@@ -396,7 +407,7 @@ window.PLAY_DB_CONFIG = {
 // ===================================================================
 const ENGINE = (() => {
   // 버전 하나로 화면 표기·저장 키·캐시 무효화를 모두 맞춘다
-  const VERSION = '2.6';
+  const VERSION = '2.7';
   // ---------- 화면 상수 ----------
   const W = 420, H = 720, JX = W * 0.3, HIT_R = 14, PIPE_W = 72, DT = 1 / 60;
   const SEABED = H - 22;                 // 해저 그림 위치 (충돌 없음: 화면 밖으로 나가야 실패)
@@ -408,7 +419,8 @@ const ENGINE = (() => {
   const BUMP_H = 34, BUMP_T = 0.32;
   // 2.3 막 누르기 벌칙: Good 이상으로 맞히기 전까지 이어진 헛누름마다 튀는 높이가 줄어든다 (1·2·3번째 34·20·10px, 4번째부터 0)
   // 높이가 0인 헛누름은 움직임에 손대지 않는다 → 떨어지던 해파리는 계속 떨어진다 (빠르게 눌러 제자리에 떠 있는 것도 막음)
-  const STRAY_H = [34, 20, 10];
+  // 2.7: 조금 쉽게. 이어진 헛누름 1~6번째는 34px에서 4px씩 줄며 튀고, 7번째부터 튀지 않고 떨어진다
+  const STRAY_H = [34, 30, 26, 22, 18, 14];
   const RELATCH_R = 40, RELATCH_PULL = 0.1;   // 쉬움: 띠에서 이 거리(px) 안에서 누르면 다시 붙음, 붙을 때 끌려가는 시간(초)   // 헛누름 한 번에 튀는 높이(px)와 시간
   const HOLD_FLAT = 44, HOLD_MIN = 4, HOLD_MAX = 8;
   const NOTE_GAP = 0.2;                  // 1.9: 노트 선택에서 노트 사이 최소 간격(초)
@@ -860,7 +872,7 @@ const ENGINE = (() => {
       if (bh > 0) run.arc = { t0: t, y0: y, t1: t + BUMP_T, y1: y, h: bh };   // 0이면 지금 움직임(떨어지는 중이면 계속 떨어짐)을 그대로 둔다
       return { stray: true, n: k, sink: bh === 0 };
     }
-    const good = Math.abs(t - a.time) <= ((DIFF[stage.diff] || DIFF.normal).good ?? GOOD);
+    const good = Math.abs(t - a.time) <= goodOf(stage, a.time);
     if (!good && run.strayN > 0 && stage.notes[a.j].kind !== 'start') {
       // 2.3: 헛누름이 이어지던 중의 Bad는 박자를 맞힌 걸로 치지 않는다. 판정은 Bad지만 다음 플랑크톤으로 뛰어오르지 못하고 헛누름처럼 움직인다
       // (판정 창이 넓어서 막 누르다 Bad로 걸리는 것만으로 길을 따라가던 문제를 막음)
@@ -874,6 +886,13 @@ const ENGINE = (() => {
     return { ai, j: a.j, d: t - a.time };
   }
   const posY = (run, t) => arcY(run.arc, t);
+  // 2.7: Good 판정 폭. 무한 모드에서 처음 판정들로 넓힌 폭(stage.goodW)은 그 폭으로 통로를 다시 만든 시각(stage.goodFrom)부터 쓴다
+  //  판정 폭을 바꾼 시각(goodFrom) 전 노트는 바꾸기 전 폭(goodPrev)으로 판정한다 (그 구간 통로는 예전 폭으로 만들었으므로)
+  function goodOf(stage, t) {
+    if (stage.goodFrom !== undefined && t < stage.goodFrom - 1e-6) return stage.goodPrev;
+    const base = (DIFF[stage.diff] || DIFF.normal).good ?? GOOD;
+    return stage.goodW ? Math.max(base, stage.goodW) : base;
+  }
 
   // 기둥 왼쪽 끝의 화면 x
   const pillarX = (p, t, track) => JX - PIPE_W / 2 + p.d - track.D(t);
@@ -1402,7 +1421,7 @@ const ENGINE = (() => {
     return { analysis: an };
   }
 
-  return { VERSION, relOf, W, H, JX, HIT_R, PIPE_W, DT, SEABED, START_Y, PERFECT, GOOD, DIFF, fft, analyze, analyzeProgressive, PROG, regenerateFrom, makeTrack, generate, validate, zoneAt,
+  return { VERSION, goodOf, relOf, W, H, JX, HIT_R, PIPE_W, DT, SEABED, START_Y, PERFECT, GOOD, DIFF, fft, analyze, analyzeProgressive, PROG, regenerateFrom, makeTrack, generate, validate, zoneAt,
     newEndless, extendStage, makeArc, arcY, newRun, act, posY, collide, pillarX, playRun, job, clamp, lerp };
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;
@@ -1584,7 +1603,8 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
   //  잘하면(L↑): 곡이 빨라지고(최대 1.25배), 길게 누르기 띠가 줄어든다(최소 15%만 남김)
   //  못하면(L↓): 곡이 느려지고(최소 0.75배), 기둥 사이가 넓어진다(최소 간격 1.4초 → 2.6초)
   //  통로 최소 높이(minGap)는 레벨 0 = 150px(넓음) → 레벨 1 = 96px(좁음)
-  const DDA = { start: 0.5, rateMin: 0.75, rateMax: 1.25, rateStep: 0.05, holdMin: 0.15, gapNear: 1.4, gapFar: 2.6, minGapWide: 150, minGapNarrow: 96 };
+  // 2.7: 무한 모드를 쉽게. 시작 레벨 6 → 4, 최고 빠르기 ×1.25 → ×1.15, 가장 좁은 통로 96 → 108px, 밀도 최대 1.4 → 1.2
+  const DDA = { start: 1 / 3, rateMin: 0.75, rateMax: 1.15, rateStep: 0.05, holdMin: 0.15, gapNear: 1.4, gapFar: 2.6, minGapWide: 150, minGapNarrow: 108, densMin: 0.6, densMax: 1.2 };
   function profOf(L, prevRate) {
     let rate = Math.round((DDA.rateMin + (DDA.rateMax - DDA.rateMin) * L) / DDA.rateStep) * DDA.rateStep;
     if (prevRate) rate = clamp(rate, prevRate - DDA.rateStep, prevRate + DDA.rateStep);   // 한 묶음에 5%씩만 바뀐다
@@ -1593,7 +1613,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
     const pillarSec = L >= 0.5 ? DDA.gapNear : lerp(DDA.gapFar, DDA.gapNear, L / 0.5);
     const minGap = Math.round(lerp(DDA.minGapWide, DDA.minGapNarrow, L));
     const bursts = L < 0.25 ? 0 : L < 0.6 ? 1 : 2, burstSnare = L > 0.7;   // 잘할수록 몰아치기가 늘고, 아주 잘하면 몰아치기 안에 스네어도 섞인다(보통 이상)
-    const density = 0.6 + 0.8 * L;   // 1.9: 노트 밀도(박당 노트 수) 0.6 ~ 1.4
+    const density = DDA.densMin + (DDA.densMax - DDA.densMin) * L;   // 1.9: 노트 밀도(박당 노트 수). 2.7: 0.6 ~ 1.2
     return { rate, prevRate: prevRate || rate, holdKeep, pillarSec, minGap, bursts, burstSnare, density, level: levelOf(L) };
   }
   const levelOf = (L) => 1 + Math.round(L * 9);
@@ -1614,10 +1634,11 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
   // 2.6: 연속이 아니라 누적. 판정 WIN_N번을 한 묶음으로 세고, 그 안에서 Good 이상 UP_N번이면 바로 +1, Bad·Miss DOWN_N번이면 바로 −1.
   //  둘 다 아니면 WIN_N번째 판정에서 0부터 다시 센다. 레벨이 바뀌면 새 레벨로 만든 맵이 화면에 올 때부터 센다(countFrom).
   //  난이도별 바닥 레벨(FLOOR): 판정 폭이 좁은 어려움이 Bad로 레벨 1까지 내려가 오히려 쉬워지는 것을 막는다.
-  const WIN_N = 32, UP_N = 25, DOWN_N = 10, LSTEP = 1 / 9, CALIB_MAX = 2;
+  // 2.7: 오르기는 조금 어렵게(25 → 26), 내려가기는 조금 쉽게(10 → 8)
+  const WIN_N = 32, UP_N = 26, DOWN_N = 8, LSTEP = 1 / 9, CALIB_MAX = 2;
   const STREAK_UP = UP_N, STREAK_DOWN = DOWN_N;   // 예전 이름 (안내 문구용)
   const FLOOR = { easy: 1, normal: 3, hard: 6 };
-  const floorL = () => ((FLOOR[diffKey] || 1) - 1) / 9;
+  const floorL = () => ((FLOOR[(endless && endless.diff) || diffKey] || 1) - 1) / 9;
   // 1.9: 시험용 설정 (MJ.setTest로 바꾼다). calib = 시작 레벨 보정, regen = 레벨이 내려가면 재생성, noCache = 저장된 분석을 쓰지 않음
   const TEST = { calib: true, regen: true, noCache: false };
   const REGEN_AHEAD = 2.5;   // 지금부터 2.5초 뒤(화면 밖)부터 다시 만든다
@@ -1674,6 +1695,53 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
     }
     drawDda();
   }
+  // 2.7: 판정 범위 자동 맞춤 (무한 모드). 플랑크톤을 JCAL_N번 누를 때마다 그 JCAL_N번의 시각 오차 |e|로
+  //  내 판정 범위 = 75% 지점 × 1.25 를 재고, 그 범위를 담는 가장 어려운 난이도(어려움 ±60 → 보통 ±100 → 쉬움 ±150)의
+  //  규칙 전체(Good 폭·스네어·띠 길이·다시 붙기·최저 레벨)를 적용한다. 시작은 늘 쉬움(ENDLESS_START).
+  //  준비 화면에서 고른 난이도는 보지 않는다. 물살 레벨(32번 판정마다)과는 따로 움직인다.
+  //  통과 보장: 2.5초 뒤 지점부터 맵(기둥 통로)을 새 규칙으로 다시 만들고, 그 시각의 노트부터 새 폭으로 판정한다.
+  //  JCAL_SNAP이 false면 규칙은 그대로 두고 Good 폭만 내 범위로 넓힌다(최대 JCAL_CAP배, JCAL_MAXS초).
+  const JCAL_N = 16, JCAL_Q = 0.75, JCAL_K = 1.25, JCAL_CAP = 1.6, JCAL_MAXS = 0.18, JCAL_SNAP = true;
+  const DIFF_ORDER = ['hard', 'normal', 'easy'], ENDLESS_START = 'easy';
+  const rangeKey = (me) => DIFF_ORDER.find((k) => E.DIFF[k].good >= me - 1e-9) || 'easy';   // 판정 범위 → 그 범위를 담는 가장 어려운 난이도
+  function jcalPush(errS) {
+    const en = endless; if (!en || state !== 'playing' || !stage || !stage.endless) return;
+    en.jerrs.push(errS);
+    if (en.jerrs.length < JCAL_N) return;
+    const s = [...en.jerrs].sort((x, y) => x - y), q = s[Math.min(s.length - 1, Math.floor(s.length * JCAL_Q))];
+    en.jerrs = []; en.jcalDone = true; en.jcalN = (en.jcalN || 0) + 1;
+    const me = Math.round(q * JCAL_K * 200) / 200;   // 내 판정 범위 (5ms 단위)
+    en.jcalMe = me;
+    const from = stage.diff, nowGood = E.goodOf(stage, Infinity);
+    let to = from, w = 0;
+    if (JCAL_SNAP) {
+      to = rangeKey(me);
+    } else {
+      const base = E.DIFF[ENDLESS_START].good;
+      w = Math.round(clamp(me, base, Math.min(JCAL_MAXS, base * JCAL_CAP)) * 200) / 200;
+    }
+    const newGood = JCAL_SNAP ? E.DIFF[to].good : w;
+    en.jcalInfo = { q, me, from, to, prevGood: nowGood, newGood, n: en.jcalN };
+    const pending = stage.goodFrom !== undefined && simT < stage.goodFrom;   // 지난 변경이 아직 화면에 오지 않음 → 이번엔 쉬기
+    if (Math.abs(newGood - nowGood) < 0.0049 || pending) {
+      popups.push({ x: JX + 26, y: fishY - 70, t: 0, text: `내 판정 범위 ±${Math.round(me * 1000)}ms`, small: true, col: '#b4ffd2' });
+      drawDda(); return;
+    }
+    stage.goodPrev = nowGood; stage.goodFrom = Infinity;
+    stage.drumsPrev = !!(E.DIFF[from] || E.DIFF.normal).drums; stage.drumsUntil = Infinity;
+    if (JCAL_SNAP) { stage.diff = to; en.diff = to; stage.tol = E.DIFF[to].tol; stage.goodW = 0; en.L = Math.max(en.L, floorL()); }
+    else { stage.goodW = w; stage.tol = w; }
+    const g = gameTime(), prof = { ...profOf(en.L, en.rate), rate: en.rate, prevRate: en.rate };
+    const r = E.regenerateFrom(stage, en.src.an, g + REGEN_AHEAD, prof, g);
+    if (r) {
+      stage.goodFrom = r.tc; stage.drumsUntil = r.tc; en.chunkL = en.L; if (en.countFrom === Infinity) en.countFrom = r.tc;
+      en.regens.push({ why: 'judge', at: g, oldDelay: r.oldEnd - g, newDelay: r.tc - g, level: levelOf(en.L) });
+    }
+    en.flash = performance.now();
+    const harder = newGood < nowGood;
+    popups.push({ x: JX + 26, y: fishY - 70, t: 0, text: JCAL_SNAP ? `내 판정 범위 ±${Math.round(me * 1000)}ms · ${E.DIFF[to].name} 규칙으로` : `Good ±${Math.round(nowGood * 1000)} → ±${Math.round(w * 1000)}ms`, small: true, col: harder ? '#ffe58a' : '#b4ffd2' });
+    drawDda();
+  }
   function drawDda() {
     const box = $('dda'), en = endless;
     if (!en) { box.hidden = true; return; }
@@ -1682,10 +1750,23 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
     $('ddaUpBar').style.width = `${en.up / UP_N * 100}%`; $('ddaDownBar').style.width = `${en.down / DOWN_N * 100}%`;
     $('ddaLv').textContent = `물살 레벨 ${levelOf(en.L)}${en.L >= 1 - 1e-6 ? ' (최고)' : levelOf(en.L) <= levelOf(floorL()) ? ' (최저)' : ''}`;
     const waiting = !(simT >= en.countFrom), w = $('ddaWin');
+    const soon = stage && stage.goodFrom !== undefined && simT < stage.goodFrom ? ' · 곧 적용' : '';
+    const jc = en.jcalDone ? `내 범위 ±${Math.round(en.jcalMe * 1000)}ms → ${E.DIFF[en.diff].name} Good ±${Math.round(E.goodOf(stage, Infinity) * 1000)}ms${soon}` : `타이밍 재는 중 ${en.jerrs.length}/${JCAL_N}`;
     w.textContent = waiting ? '새 레벨 물살이 오면 세기 시작' : `판정 ${en.n}/${WIN_N} · 다 차면 다시 셈`;
+    $('ddaJcal').hidden = true; void jc;   // 2.7: 판정 범위·난이도는 점수 옆 색 표시로 (회색 표지가 길어지지 않게)
     w.classList.toggle('wait', waiting);
     box.classList.toggle('pulse', en.flash !== undefined && performance.now() - en.flash < 900);
   }
+  // 2.7: 점수 옆 난이도 표시. 무한 모드는 판정 범위를 재는 동안 n/16, 다 재면 맞춘 난이도
+  function diffBadge() {
+    const k = (stage && E.DIFF[stage.diff]) ? stage.diff : diffKey, en = endless;
+    if (!en) return `<span class="dbadge ${k}">${E.DIFF[k].name}</span>`;
+    // 무한 모드: 색 = 지금 난이도, 글자 = 마지막으로 잰 내 판정 범위, 작은 글자 = 다음 측정까지 누른 횟수
+    const main = en.jcalDone ? `±${Math.round(en.jcalMe * 1000)}ms` : '재는 중';
+    const ck = en.jcalDone ? rangeKey(en.jcalMe) : k;   // 색 = 잰 판정 범위가 속한 난이도
+    return `<span class="dbadge ${ck}" title="${E.DIFF[ck].name}">${main}<small>${en.jerrs.length}/${JCAL_N}</small></span>`;
+  }
+  const drumsOn = (n) => (stage.drumsUntil !== undefined && n.time < stage.drumsUntil ? stage.drumsPrev : !!(E.DIFF[stage.diff] || E.DIFF[diffKey]).drums);
   let endless = null, liveSources = [], audioQueue = [], perfStreak = 0, normalSaved = null;   // normalSaved: 무한 모드에 들어가기 전 일반 맵
   function playChunk(c) {
     const a = audio(), g = a.createGain(), src = a.createBufferSource(), at = songStart + c.at, X = 0.01;
@@ -1710,15 +1791,16 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
     show('loading'); state = 'loading';
     setStep('generate', 0.2, '이 곡을 바퀴처럼 이어 붙이는 중');
     try {
-      const src = loopSource(song), L = Math.max(DDA.start, floorL()), prof = profOf(L, null);
+      // 2.7: 무한 모드는 고른 난이도와 상관없이 쉬움 규칙으로 시작하고, 16번마다 잰 판정 범위로 난이도가 바뀐다
+      const src = loopSource(song), L = Math.max(DDA.start, ((FLOOR[ENDLESS_START] || 1) - 1) / 9), prof = profOf(L, null);
       audioQueue = [];
       await src.next(prof.rate, queueAudio); await src.next(prof.rate, queueAudio);
       if (loadId !== myLoad) return;
       setStep('validate', 0.5, '이음매 확인 중');
       await new Promise((r) => setTimeout(r, 0));
-      stage = E.newEndless(src.an, diffKey, prof); report = { ok: true };
+      stage = E.newEndless(src.an, ENDLESS_START, prof); report = { ok: true };
       endless = { src, L, maxL: L, minLv: levelOf(L), lvCur: levelOf(L), lvSince: 0, holdLv: levelOf(L), holdS: 0, chunkL: L, n: 0, countFrom: 0, rate: prof.rate, maxRate: prof.rate, up: 0, down: 0, flash: undefined, busy: false, msg: '', msgSub: '', msgAt: undefined,
-        calib: false, regen: TEST.regen, errs: [], calibrated: false, calibRate: false, calibInfo: null, regens: [], genMs: [] };
+        calib: false, regen: TEST.regen, errs: [], calibrated: false, calibRate: false, calibInfo: null, regens: [], genMs: [], jerrs: [], jcalDone: false, jcalInfo: null, jcalMe: 0, diff: ENDLESS_START };
       startPlay();
     } catch (e) { console.warn(e); if (loadId === myLoad) { if (normalSaved) ({ stage, report } = normalSaved); failLoad('endless'); } }
   }
@@ -2144,16 +2226,19 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
   }
   // 2.6: 난이도 칩 밑 무한 모드 표 (고른 난이도 칸을 강조)
   function renderEndlessTbl() {
-    const ks = Object.keys(E.DIFF), on = (k) => (k === diffKey ? ' class="on"' : '');
+    const ks = Object.keys(E.DIFF), on = (k) => (k === ENDLESS_START ? ' class="on"' : '');   // 2.7: 무한 모드는 쉬움으로 시작
     const row = (name, f) => `<tr><th scope="row">${name}</th>${ks.map((k) => `<td${on(k)}>${f(k, E.DIFF[k])}</td>`).join('')}</tr>`;
-    $('endlessTbl').innerHTML = `<caption>무한 모드에서는</caption>
-      <thead><tr><th></th>${ks.map((k) => `<th${on(k)}>${E.DIFF[k].name}</th>`).join('')}</tr></thead><tbody>
+    const gms = (k) => Math.round(E.DIFF[k].good * 1000);
+    const range = (k) => k === 'hard' ? `±${gms('hard')}ms 이하` : k === 'normal' ? `±${gms('hard') + 1}~${gms('normal')}ms` : `±${gms('normal') + 1}ms 이상`;
+    $('endlessTbl').innerHTML = `<caption>무한 모드 · ${JCAL_N}번 누를 때마다 타이밍으로 난이도가 바뀌어요</caption>
+      <thead><tr><th></th>${ks.map((k) => `<th${on(k)}><span class="dbadge ${k}" style="margin:0;vertical-align:0">${E.DIFF[k].name}${k === ENDLESS_START ? ' · 시작' : ''}</span></th>`).join('')}</tr></thead><tbody>
+      ${row('내 판정 범위', (k) => range(k))}
       ${row('Good 판정', (k, d) => `±${Math.round(d.good * 1000)}ms`)}
-      ${row('물살 레벨 범위', (k) => `${FLOOR[k]}~10 (시작 ${Math.max(levelOf(DDA.start), FLOOR[k])})`)}
+      ${row('물살 레벨 범위', (k) => `${FLOOR[k]}~10`)}
       ${row('아래로(스네어)', (k, d) => (d.drums ? '나와요' : '없어요'))}
       ${row('길게 누르기 띠', (k, d) => `최대 ${d.holdMax || 5}개`)}
       </tbody>`;
-    $('endlessNote').textContent = `곡이 끝나지 않고 이어져요. 판정 ${WIN_N}번마다 세어서 Good 이상 ${UP_N}번이면 레벨 ↑(빨라지고 통로가 좁아짐), Bad·Miss ${DOWN_N}번이면 레벨 ↓. 띠 길이는 레벨 6 기준이고 레벨이 오를수록 짧아져요.`;
+    $('endlessNote').textContent = `곡이 끝나지 않고 이어져요. 판정 ${WIN_N}번마다 세어서 Good 이상 ${UP_N}번이면 레벨 ↑(빨라지고 통로가 좁아짐), Bad·Miss ${DOWN_N}번이면 레벨 ↓. 위에서 고른 난이도와 상관없이 쉬움 규칙, 물살 레벨 ${Math.max(levelOf(DDA.start), FLOOR[ENDLESS_START] || 1)}에서 시작해요. 플랑크톤을 ${JCAL_N}번 누를 때마다 타이밍 오차로 '내 판정 범위'를 재서 표의 맞는 칸 난이도 규칙으로 바꿔요. 점수 옆에 잰 ms가 그 범위의 난이도 색(쉬움 초록 · 보통 노랑 · 어려움 빨강)으로 떠요. 띠 길이는 레벨 6 기준이고 레벨이 오를수록 짧아져요.`;
   }
 
   // 스테이지 미리보기 지도
@@ -2222,7 +2307,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
     drawDda();
     if (endless) { const q = audioQueue; audioQueue = []; for (const c of q) playChunk(c); }
     else { source = a.createBufferSource(); source.buffer = song.buffer; source.connect(gainNode); source.start(songStart); }
-    $('score').innerHTML = `0<small> 점</small>`;
+    $('score').innerHTML = `0<small> 점</small>${diffBadge()}`;
     $('sub').textContent = `기둥 0/${stage.pillars.length}`;
   }
 
@@ -2292,7 +2377,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
       strays++; misses++; perfStreak = 0;
       if (combo >= 3) popups.push({ x: px, y: py + 18, t: 0, text: '콤보 끊김', small: true, col: '#c7d3e6' });
       combo = 0;
-      // 2.3: 헛누름이 이어질수록 덜 튀고, 4번째부터는 튀지 않고 가라앉는다
+      // 2.3: 헛누름이 이어질수록 덜 튀고, 2.7부터 7번째(STRAY_H 길이 + 1)부터는 튀지 않고 가라앉는다
       popups.push({ x: px, y: py, t: 0, text: r.sink ? 'Miss · 지쳐서 떨어져요' : r.n >= 2 ? 'Miss · 지쳐 가요' : 'Miss · 헛누름', small: true, col: r.sink ? '#ff7a6b' : '#ff9a9a' });
       calibPush(MISS_ERR);
       ddaHit(false);
@@ -2301,13 +2386,14 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
     }
     const n = stage.notes[r.j], ad = Math.abs(r.d);
     calibPush(ad * 1000);
+    jcalPush(ad);
     errN++; errSum += r.d * 1000; errAbs += ad * 1000;   // 2.4: 박자 오차 (음수 = 빠름)
     stage.actions[r.ai].done = true;
     n.hit = true; lastPressT = t;
     if (n.kind === 'start') popups.push({ x: px, y: py - 22, t: 0, text: '길게 누르기', small: true, col: '#9eeaff' });
     for (let i = 0; i < 6; i++) bubbles.push({ x: JX + rand(-14, 14), y: fishY + 10, r: rand(1.5, 3.5), vy: rand(20, 70), life: rand(0.7, 1.2) });
-    const jw = E.DIFF[diffKey] || E.DIFF.normal;
-    if (ad <= (jw.good ?? E.GOOD)) {
+    const jw = E.DIFF[stage.diff] || E.DIFF[diffKey] || E.DIFF.normal;
+    if (ad <= E.goodOf(stage, stage.actions[r.ai].time)) {
       const perfect = ad <= (jw.perfect ?? E.PERFECT);
       combo++; bestCombo = Math.max(bestCombo, combo);
       if (perfect) { perfects++; perfStreak++; } else { goods++; perfStreak = 0; }
@@ -2394,11 +2480,18 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
     return { judgeMax, fcBonus, max: judgeMax + 100 * st.pillars.length + 5 * mids + 500 + fcBonus };
   }
 
+  // 2.7: 결과 화면 제목 밑에 직전 점수와 최고 점수. bestPrev = 이번 판 전 최고, lastKey = 직전 점수 저장 이름
+  function showPrevBest(lastKey, bestPrev) {
+    let last = null; try { const v = localStorage.getItem(lastKey); if (v !== null) last = parseInt(v, 10) || 0; localStorage.setItem(lastKey, String(points)); } catch (e) {}
+    const best = Math.max(bestPrev, points), nb = points > bestPrev && bestPrev > 0;
+    $('rPrev').innerHTML = `직전 점수 <b>${last === null ? '-' : last + '점'}</b> · 최고 점수 <b>${best}점</b>${nb ? '<span class="nb">신기록!</span>' : ''}`;
+  }
   function showResult(cleared) {
     state = 'result'; show('result');
     if (endless) {
-      const en = endless, key = `fjm-endless:${song.id || song.name}:${diffKey}`;
+      const en = endless, key = `fjm-endless:${song.id || song.name}:auto`;
       let best = 0; try { best = parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch (e) {}
+      showPrevBest(`fjm-last-endless:${song.id || song.name}:auto`, best);
       if (points > best) { best = points; try { localStorage.setItem(key, String(best)); } catch (e) {} }
       const judged = perfects + goods + oks + misses - strays;   // 박자 정확도는 플랑크톤 판정만 (헛누름 제외)
       $('resTag').textContent = `무한 모드 · ${song.name}`;
@@ -2406,7 +2499,8 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
       $('rBar').hidden = true; $('rGradeRow').hidden = true; $('rProgLabel').textContent = '통과 기둥';   // 무한 모드: 만점이 없어 등급을 매기지 않음
       $('rScore').textContent = points; $('rProg').textContent = String(score);
       $('rAcc').textContent = judged ? Math.round((100 * (perfects + goods)) / judged) + '%' : '-';
-      $('rBest').textContent = `${en.src.lapOf(simT)}바퀴째 · 최고 물살 레벨 ${levelOf(en.maxL)} · 최고 빠르기 ×${en.maxRate.toFixed(2)} · Perfect ${perfects} · Good ${goods} · Bad ${oks} · Miss ${misses} · 최고 콤보 ${bestCombo} · 이 곡 무한 모드(${E.DIFF[diffKey].name}) 최고 ${best}점`;
+      // 2.7: 내용마다 한 줄씩 (최고 점수는 제목 밑 줄에 있음)
+      $('rBest').innerHTML = [`${en.src.lapOf(simT)}바퀴째 · 최고 물살 레벨 ${levelOf(en.maxL)}`, `Perfect ${perfects} · Good ${goods} · Bad ${oks} · Miss ${misses}`, `최고 빠르기 ×${en.maxRate.toFixed(2)} · 최고 콤보 ${bestCombo}`].map((t) => `<span>${t}</span>`).join('');
       trackLevel(en, true);
       sendPlayRecord({ endless_min_level: en.minLv, endless_longest_level: en.holdLv, endless_longest_level_s: Math.round(en.holdS * 10) / 10, pillars_total: null, progress_pct: null, song_duration_s: null, endless_laps: en.src.lapOf(simT), endless_max_level: levelOf(en.maxL), endless_max_rate: Math.round(en.maxRate * 100) / 100 });
       $('retryBtn').focus({ preventScroll: true });
@@ -2434,8 +2528,9 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
     $('rAcc').textContent = judged ? Math.round((100 * (perfects + goods)) / judged) + '%' : '-';
     const key = bestKey(song.id || song.name, diffKey);
     let best = bestOf(song.id || song.name, diffKey);
+    showPrevBest(`fjm-last:${song.id || song.name}:${diffKey}`, best);
     if (points > best) { best = points; try { localStorage.setItem(key, String(best)); } catch (e) {} }
-    $('rBest').textContent = `Perfect ${perfects} · Good ${goods} · Bad ${oks} · Miss ${misses} · 최고 콤보 ${bestCombo}${cleared ? ' · 완주 +500' : ''}${fullCombo ? ` · 풀콤보 +${gm.fcBonus}` : ''} · ${E.DIFF[diffKey].name} 최고 ${best}점`;
+    $('rBest').innerHTML = [`Perfect ${perfects} · Good ${goods} · Bad ${oks} · Miss ${misses}`, `${E.DIFF[diffKey].name} · 최고 콤보 ${bestCombo}${cleared ? ' · 완주 +500' : ''}${fullCombo ? ` · 풀콤보 +${gm.fcBonus}` : ''}`].map((t) => `<span>${t}</span>`).join('');
     sendPlayRecord({ cleared: !!cleared, grade, grade_pct: Math.round(ratio * 1000) / 10, full_combo: fullCombo, pillars_total: stage.pillars.length, progress_pct: Math.round((cleared ? 1 : prog) * 1000) / 10, song_duration_s: Math.round(stage.duration * 10) / 10 });
     $('retryBtn').focus({ preventScroll: true });
   }
@@ -2549,7 +2644,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
       if (endless && (endless.flash !== undefined || (endless.countFrom > simT) !== $('ddaWin').classList.contains('wait'))) drawDda();
       $('zone').textContent = `${z.name} · 속도 ${(stage.track.speed(simT) / stage.baseSpeed).toFixed(2)}x`;
       $('progBar').style.width = (endless ? endless.L * 100 : clamp(g / stage.duration, 0, 1) * 100).toFixed(1) + '%';
-      $('score').innerHTML = `${points}<small> 점</small>`;
+      $('score').innerHTML = `${points}<small> 점</small>${diffBadge()}`;
       $('sub').textContent = endless ? `무한 · ${endless.src.lapOf(g)}바퀴 · 레벨 ${levelOf(endless.L)} · 기둥 ${score}` : `기둥 ${score}/${stage.pillars.length}`;
       if (combo !== shownCombo) {
         // 2.3: [콤보 xN]. 오를 때마다 살짝 튀고, 10 이상(점수 배율 최대)이면 빛난다
@@ -2792,12 +2887,12 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
       // 끝 플랑크톤: 손을 떼는 곳 (하늘색 고리)
       if (n.kind === 'end') {
         ctx.strokeStyle = '#9eeaff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.stroke();
-        if (n.mark && E.DIFF[diffKey].drums) { const sn = n.drum === 's', dy = sn ? 1 : -1, ay = y + dy * 15; ctx.fillStyle = sn ? 'rgba(120,200,255,.95)' : 'rgba(255,120,200,.95)'; ctx.beginPath(); ctx.moveTo(x - 5, ay - dy * 3); ctx.lineTo(x + 5, ay - dy * 3); ctx.lineTo(x, ay + dy * 4); ctx.closePath(); ctx.fill(); }
+        if (n.mark && drumsOn(n)) { const sn = n.drum === 's', dy = sn ? 1 : -1, ay = y + dy * 15; ctx.fillStyle = sn ? 'rgba(120,200,255,.95)' : 'rgba(255,120,200,.95)'; ctx.beginPath(); ctx.moveTo(x - 5, ay - dy * 3); ctx.lineTo(x + 5, ay - dy * 3); ctx.lineTo(x, ay + dy * 4); ctx.closePath(); ctx.fill(); }
         if (dtn > 0 && dtn < 0.7) { ctx.strokeStyle = `rgba(158,234,255,${0.9 - dtn})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 9 + 44 * (dtn / 0.7), 0, Math.PI * 2); ctx.stroke(); }
         continue;
       }
 
-      const drums = E.DIFF[diffKey].drums && n.mark, sn = drums && n.drum === 's';
+      const drums = n.mark && drumsOn(n), sn = drums && n.drum === 's';
       const rgb = !drums ? '255,220,120' : sn ? '120,200,255' : '255,120,200', ringRgb = !drums ? '255,229,138' : rgb;
       const g = ctx.createRadialGradient(x, y, 0, x, y, 16);
       g.addColorStop(0, !drums ? 'rgba(255,250,220,.95)' : sn ? 'rgba(230,245,255,.95)' : 'rgba(255,235,248,.95)'); g.addColorStop(0.35, `rgba(${rgb},.6)`); g.addColorStop(1, `rgba(${rgb},0)`);
@@ -3009,7 +3104,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
       items: ['<em>기둥</em>에 부딪히면 끝나요. 지날 때마다 +100점.', 'Good 이상으로 누르면 통로를 반드시 지나가도록 길이 열려 있어요.', '화면 위로 사라지거나 아래로 가라앉아도 끝나요.'] },
     { title: '지친 해파리', col: '#ff9a9a', where: ALL,
       art: svg(`<path d="M40 70q12 -30 24 0q10 -18 20 0q8 -9 16 0q6 -3 12 0" fill="none" stroke="rgba(255,154,154,.7)" stroke-width="2"/>${svgLabel(52, 32, '톡', '#ff9a9a', 13)}${svgLabel(84, 46, '톡', '#ff9a9a', 12)}${svgLabel(108, 56, '톡', '#ff9a9a', 11)}${svgLabel(126, 62, '톡', '#ff9a9a', 10)}<path d="M150 66Q190 70 214 104" fill="none" stroke="rgba(232,247,255,.55)" stroke-width="2" stroke-dasharray="4 4"/>${svgJelly(214, 92)}${svgLabel(246, 74, '휴…', '#c7d3e6', 14)}${svgLabel(214, 124, '↓', '#ff9a9a', 16)}${svgCap('막 누를수록 덜 튀다가 지쳐서 떨어져요', 18)}`),
-      items: ['박자가 아닐 때 자꾸 누르면 해파리가 <em>지쳐요</em>. 헛누름이 이어질수록 덜 튀어 올라요.', '4번째부터는 힘이 빠져서 눌러도 <em>튀지 않고 떨어져요</em>. 빠르게 연타해도 마찬가지예요.', '지친 채로 Bad를 받아도 다음 플랑크톤까지 뛰지 못해요.', '박자에 맞춰 <em>Good 이상</em>으로 누르면 기운을 되찾아 다시 잘 튀어요.'] },
+      items: ['박자가 아닐 때 자꾸 누르면 해파리가 <em>지쳐요</em>. 헛누름이 이어질수록 덜 튀어 올라요.', '7번째부터는 힘이 빠져서 눌러도 <em>튀지 않고 떨어져요</em>. 빠르게 연타해도 마찬가지예요.', '지친 채로 Bad를 받아도 다음 플랑크톤까지 뛰지 못해요.', '박자에 맞춰 <em>Good 이상</em>으로 누르면 기운을 되찾아 다시 잘 튀어요.'] },
     { title: '쉼표', col: '#dfe6f2', where: ALL, cue: 'rest',
       art: svg(`<rect x="120" y="0" width="80" height="130" fill="rgba(200,210,235,.08)"/>${svgLabel(160, 24, '쉼표 · 손 멈춤', '#dfe6f2', 13)}<path d="M40 50Q75 20 110 44Q160 60 210 96" fill="none" stroke="rgba(232,247,255,.55)" stroke-width="2" stroke-dasharray="4 4"/>${svgNote(110, 44)}${svgNote(210, 96)}${svgJelly(40, 50)}${svgLabel(160, 70, '미끄러지듯 ↘', '#dfe6f2', 13)}${svgCap('누르지 말고 다음 플랑크톤까지 내려가요')}`),
       items: ['플랑크톤이 비어 있는 박자예요. <em>누르지 말고</em> 미끄러져 내려가요.', '쉼표 뒤 첫 플랑크톤은 앞보다 낮은 곳에 있어요.'] },
@@ -3029,8 +3124,8 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
       art: svg(`<rect x="0" y="0" width="150" height="130" fill="rgba(31,126,163,.25)"/><rect x="150" y="0" width="150" height="130" fill="rgba(255,154,77,.12)"/>${svgJelly(60, 70)}<g transform="translate(240 70) scale(-1 1)">${svgJelly(0, 0).replace(/#ff9fd6/, '#ffb27a')}</g>${svgLabel(150, 74, '⇄', '#ffb27a', 28)}${svgCap('곡이 확 터지는 순간 기둥을 지나면')}`),
       items: ['곡이 확 터지는 순간 기둥을 지나면 화면 <em>좌우가 뒤집히고</em> 색이 바뀌어요.', '보이는 것만 바뀌어요. 판정과 누르는 방법은 그대로예요.', '곡당 최대 한 번, 일반 모드에서만 나와요.'] },
     { title: '무한 모드', col: '#9eeaff', where: ALL,
-      art: svg(`<path d="M150 64m-46 0a46 30 0 1 0 92 0a46 30 0 1 0 -92 0" fill="none" stroke="rgba(158,234,255,.55)" stroke-width="2" stroke-dasharray="5 4"/><path d="M196 60l4 8 5-7" fill="none" stroke="#9eeaff" stroke-width="2"/>${svgLabel(150, 74, '∞', '#9eeaff', 30)}${svgLabel(52, 40, 'Good 25/32', '#b4ffd2', 13)}${svgLabel(52, 58, '레벨 ↑', '#b4ffd2', 13)}${svgLabel(250, 40, 'Bad·Miss 10', '#ffc4dc', 13)}${svgLabel(250, 58, '레벨 ↓', '#ffc4dc', 13)}${svgCap('물살 레벨 1 ~ 10')}`),
-      items: ['준비 화면의 <em>이 곡으로 무한 모드</em>를 누르면 곡이 끝나지 않고 계속 이어져요. 기둥에 부딪히거나 화면 밖으로 나가면 끝나요.', '판정을 <em>32번씩</em> 세어서 그 안에 <em>Good 이상이 25번</em>이 되면 물살 레벨이 1 오르고, <em>Bad·Miss가 10번</em>이 되면 바로 1 내려가요(헛누름도 Miss, 연속이 아니어도 돼요). 레벨이 바뀌면 새 레벨 물살이 올 때부터 다시 세요. 왼쪽 위에 지금 횟수가 보여요.', '레벨이 오르면 곡이 빨라지고 길게 누르기 띠가 줄고 기둥 통로가 96px까지 좁아져요. 내려가면 느려지고 기둥 사이와 통로(150px까지)가 넓어져요.', '난이도마다 최저 레벨이 있어요(쉬움 1 · 보통 3 · 어려움 6). 몰아치기는 쉬움에도 나오고, 드롭 반전은 나오지 않아요.'] },
+      art: svg(`<path d="M150 64m-46 0a46 30 0 1 0 92 0a46 30 0 1 0 -92 0" fill="none" stroke="rgba(158,234,255,.55)" stroke-width="2" stroke-dasharray="5 4"/><path d="M196 60l4 8 5-7" fill="none" stroke="#9eeaff" stroke-width="2"/>${svgLabel(150, 74, '∞', '#9eeaff', 30)}${svgLabel(52, 40, 'Good 26/32', '#b4ffd2', 13)}${svgLabel(52, 58, '레벨 ↑', '#b4ffd2', 13)}${svgLabel(250, 40, 'Bad·Miss 8', '#ffc4dc', 13)}${svgLabel(250, 58, '레벨 ↓', '#ffc4dc', 13)}${svgCap('물살 레벨 1 ~ 10')}`),
+      items: ['준비 화면의 <em>이 곡으로 무한 모드</em>를 누르면 곡이 끝나지 않고 계속 이어져요. 기둥에 부딪히거나 화면 밖으로 나가면 끝나요.', '판정을 <em>32번씩</em> 세어서 그 안에 <em>Good 이상이 26번</em>이 되면 물살 레벨이 1 오르고, <em>Bad·Miss가 8번</em>이 되면 바로 1 내려가요(헛누름도 Miss, 연속이 아니어도 돼요). 레벨이 바뀌면 새 레벨 물살이 올 때부터 다시 세요. 왼쪽 위에 지금 횟수가 보여요.', '고른 난이도와 상관없이 <em>쉬움 규칙, 레벨 4</em>에서 시작해요. 레벨이 오르면 곡이 빨라지고(최대 ×1.15) 길게 누르기 띠가 줄고 기둥 통로가 108px까지 좁아져요. 내려가면 느려지고 기둥 사이와 통로(150px까지)가 넓어져요.', '플랑크톤을 <em>16번 누를 때마다</em> 타이밍으로 <em>내 판정 범위</em>를 재요. 그 범위를 담는 난이도(어려움 ±60 → 보통 ±100 → 쉬움 ±150ms) 규칙으로 바꾸고, 점수 옆에 잰 ms를 난이도 색으로 보여 줘요. 기둥 통로도 새 규칙으로 다시 만들어서 Good 안이면 여전히 기둥을 지나가요.', '난이도마다 최저 레벨이 있어요(쉬움 1 · 보통 3 · 어려움 6). 몰아치기는 쉬움에도 나오고, 드롭 반전은 나오지 않아요.'] },
   ];
   const DIFF_NAME = { easy: '쉬움', normal: '보통', hard: '어려움' };
   let tutIdx = 0;
@@ -3080,7 +3175,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && s
   // 테스트용
   window.MJ = { routeBot: (v) => { autoRoute = !!v; }, gradeMax: () => gradeMax(stage), judgeStats: () => ({ perfects, goods, oks, misses, strays, combo, bestCombo }), store, points: () => points, state: () => state, stage: () => stage, report: () => report, song: () => song, score: () => score, simT: () => simT, fishY: () => fishY, tap, diffKey: () => diffKey, endless: () => endless, startEndless, usingWorker: () => !workerBroken && typeof Worker !== 'undefined',
     E, loopSource, profOf, levelOf, DDA, demos: DEMOS, demoBeats: (sr) => demoSong(sr || 22050).beatTimes, setTest: (o) => Object.assign(TEST, o), test: () => TEST,
-    lastStart: () => lastStartInfo, regens: () => endless && endless.regens, calibInfo: () => endless && endless.calibInfo, genMs: () => endless && endless.genMs,
+    lastStart: () => lastStartInfo, regens: () => endless && endless.regens, calibInfo: () => endless && endless.calibInfo, jcalInfo: () => endless && endless.jcalInfo, goodW: () => stage && { w: stage.goodW, from: stage.goodFrom, tol: stage.tol }, genMs: () => endless && endless.genMs,
     forceDown: () => { if (endless) { endless.countFrom = -1e9; endless.down = DOWN_N - 1; ddaHit(false); } }, gameTime: () => gameTime(), pressAt: (t, type) => pressQ.push({ t, type: type || 'press' }), release, run: () => run };
 
 })();
